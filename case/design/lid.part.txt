@@ -1,0 +1,71 @@
+partdown 2
+part "뒤 뚜껑" {
+  material "PLA"
+  color "#9aa6a8"
+  made by print(walls: 3, infill: 20)
+
+  param w: length = 29 "가로"
+  param h: length = 62 "세로"
+  param sensor_x: length = -3.6 "센서 가운데"
+  param sensor_w: length = 15.6 "센서 자리 너비"
+  param sensor_h: length = 44.6 "센서 자리 길이"
+  let low = 13.2
+  let left = sensor_x - sensor_w / 2
+  let right = sensor_x + sensor_w / 2
+
+  sketch plan on xz(-28) { outline = rect(w, h, center: [0, h / 2], corner: 5) }
+  plate = extrude(plan, 2, down: true)
+  back_bevel = chamfer(edges(plate.end, plate.sides), 0.9)
+
+  // Rim that keeps the lid in line, left out where the plugs lie
+  sketch rim_plan on xz(-28) {
+    outer = rect(25.4, h - 3.6, center: [0, h / 2], corner: 2.9)
+    inner = rect(23.1, h - 5.9, center: [0, h / 2], corner: 1.7)
+    gap_mid = rect(15, h + 4, center: [0, h / 2])
+    gap_plugs = rect(10, 36, center: [12, 31])
+    ring = outer - inner - gap_mid - gap_plugs
+  }
+  rim = extrude(rim_plan, 2.5)
+  // Walls on both sides of the sensor
+  sketch fence_plan on xz(-28) {
+    fence_l = rect(1.2, 44, center: [left - 0.6, low + 22.3])
+    fence_r = rect(1.2, 44, center: [right + 0.6, low + 22.3])
+  }
+  fence = extrude(fence_plan, 3.5)
+  // Two posts that keep the stick from moving back
+  sketch post_plan on xz(-28) {
+    post_a = rect(1.6, 6, center: [right + 0.8, 53])
+    post_b = rect(1.6, 6, center: [right + 0.8, 26])
+  }
+  posts = extrude(post_plan, 12)
+
+  // Bed for the sensor; it stops on a lip at each end
+  sketch pocket_plan on xz(-28) { pocket = rect(sensor_w, sensor_h, center: [sensor_x, low + sensor_h / 2]) }
+  pocket = cut(pocket_plan, depth: 0.9)
+  // The sensor looks out through this window
+  sketch window_plan on xz(-27) { opening = rect(sensor_w, 39.4, center: [sensor_x, low + 1.6 + 19.7]) }
+  window = cut(window_plan, depth: 4)
+  // Small ribs that grip the edge of the sensor board
+  sketch grip_plan on xz(-28.9) {
+    grips = repeat(polygon([[left - 0.3, -0.8], [left + 0.3, 0], [left - 0.3, 0.8]]), at: [[0, low + 6], [0, low + 38]])
+    grips_r = repeat(polygon([[right + 0.3, -0.8], [right - 0.3, 0], [right + 0.3, 0.8]]), at: [[0, low + 6], [0, low + 38]])
+  }
+  grips = extrude(grip_plan, 3.5)
+
+  // Springy fingers that click into the box
+  // why: long and thin, since they bend across the print layers
+  sketch finger_plan on xz(-28) {
+    finger_top = rect(12, 1, center: [0, h - 2.25])
+    finger_low = rect(12, 1, center: [0, 2.25])
+  }
+  fingers = extrude(finger_plan, 11.3)
+  sketch catch_plan on yz {
+    catch_top = polygon([[16.9, h - 1.85], [18.5, h - 1.25], [18.8, h - 1.25], [19.4, h - 1.85]])
+    catch_low = polygon([[16.9, 1.85], [18.5, 1.25], [18.8, 1.25], [19.4, 1.85]])
+  }
+  catches = extrude(catch_plan, 11, both: true)
+
+  frame print_bed = place(plate.end, at: [0, h / 2])
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame slide = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+}

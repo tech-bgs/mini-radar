@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>과자 지키는 레이더</title>
+<style>
+:root{--bg:#07110f;--line:#2c6a5c;--trace:#9ff5d8;--text:#e4f7ef;--dim:#84ab9f;--bad:#ff4b3e;--warn:#ffc14d}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Apple SD Gothic Neo",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;left:28px;top:24px;right:28px;display:flex;justify-content:space-between;gap:20px;pointer-events:none}
+.badge{font-size:15px;font-weight:700;color:var(--warn)}
+.badge.live{color:var(--trace)}
+.read{text-align:right;font-variant-numeric:tabular-nums}
+#dist{font-size:clamp(40px,7vw,88px);font-weight:800;line-height:1}
+#side{font-size:clamp(18px,2.4vw,30px);color:var(--dim);margin-top:6px}
+.alert{position:fixed;left:28px;bottom:96px;width:min(300px,38vw)}
+.alert b{display:block;font-size:17px;margin-bottom:8px}
+.bar{height:16px;background:#12271f;border-radius:4px;overflow:hidden}
+#fill{height:100%;width:0;background:var(--trace)}
+.ctl{position:fixed;left:28px;right:28px;bottom:24px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:inherit;font-weight:700;font-size:16px;padding:11px 18px;border-radius:8px;border:1px solid var(--line);background:#0d1f1a;color:var(--text);cursor:pointer}
+button.main{background:var(--trace);border-color:var(--trace);color:#06231a}
+button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+label{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--dim)}
+input{accent-color:var(--trace);width:100px}
+#msg{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:20px}
+#msg.on{display:flex}
+#msg strong{font-size:clamp(64px,15vw,200px);line-height:1.05;font-weight:900}
+#msg span{font-size:clamp(22px,3.6vw,46px);font-weight:700;margin-top:10px}
+#msg.bad{background:rgba(120,10,4,.72)}
+#msg.good{background:rgba(6,84,60,.78)}
+body.clean .ctl,body.clean .badge{display:none}
+body.clean .alert{bottom:28px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud"><div class="badge" id="badge">연습 신호 (가짜)</div><div class="read"><div id="dist">--</div><div id="side">아무도 없음</div></div></div>
+<div class="alert"><b id="alertText">조용함</b><div class="bar"><div id="fill"></div></div></div>
+<div class="ctl">
+  <button class="main" id="start">게임 시작</button>
+  <button id="demo">자동 시연</button>
+  <button id="win">과자 집었다!</button>
+  <label>민감도 <input type="range" id="sens" min="1" max="5" value="3"></label>
+  <button id="hide">버튼 숨기기 (H)</button>
+</div>
+<div id="msg"><strong></strong><span></span></div>
+<script>
+const $=id=>document.getElementById(id), c=$('c'), g=c.getContext('2d');
+const RANGE=6, HALF=Math.PI/3, GOAL=0.6;
+const S={mode:'practice',phase:'idle',targets:[],trail:[],alert:0,liveAt:0,mouse:null,me:{x:0.6,y:5.2,v:0},demo:null,demoNo:0,countdown:0,nextBeep:0,timer:0};
+window.radar=S;
+let W,H,R,CX,CY,actx;
+function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);
+  CX=W/2;CY=H-104;R=Math.min(CY-40,(W/2-48)/Math.sin(HALF));}
+addEventListener('resize',size);size();
+const px=(x,y)=>[CX+x/RANGE*R,CY-y/RANGE*R];
+
+// ---- 소리
+function wake(){actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();}
+function tone(f,len,type='square',vol=.12,when=0){if(!actx)return;const t=actx.currentTime+when,o=actx.createOscillator(),a=actx.createGain();
+  o.type=type;o.frequency.value=f;a.gain.setValueAtTime(vol,t);a.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(a).connect(actx.destination);o.start(t);o.stop(t+len);}
+function say(file,text){const a=new Audio('/voice/'+file+'.m4a');a.play().catch(()=>speak(text));}
+function speak(text){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=1.05;
+  const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('ko'));if(v)u.voice=v;speechSynthesis.speak(u);}
+function where(t){const a=Math.atan2(t.x,t.y)*180/Math.PI,d=Math.hypot(t.x,t.y);
+  return {side:a<-12?'왼쪽':a>12?'오른쪽':'정면',d,talk:d<1?'바로 앞':Math.round(d)+'미터',file:(a<-12?'L':a>12?'R':'C')+(d<1?0:Math.min(6,Math.round(d)))};}
+
+// ---- 게임
+function show(kind,big,small){const m=$('msg');m.className=kind?'on '+kind:'';m.children[0].textContent=big||'';m.children[1].textContent=small||'';}
+function begin(){wake();clearTimeout(S.timer);S.alert=0;S.trail=[];S.phase='count';S.countdown=3;$('start').textContent='다시 시작';tick3();}
+function tick3(){if(S.phase!=='count')return;if(S.countdown===0){S.phase='play';show();tone(990,.35,'sine',.2);return;}
+  show('count',String(S.countdown),'레이더가 켜집니다');tone(520,.12,'sine',.2);S.countdown--;S.timer=setTimeout(tick3,900);}
+function lose(t){const w=where(t);S.phase='lost';show('bad','탈락',`${w.side} ${w.talk}`);for(let i=0;i<6;i++)tone(i%2?620:880,.22,'sawtooth',.16,i*.22);
+  setTimeout(()=>say(w.file,`움직였지? ${w.side} ${w.talk}. 탈락.`),1300);}
+function win(){if(S.phase!=='play')return;S.phase='won';show('good','성공','과자를 훔쳤다');[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.22,i*.13));
+  setTimeout(()=>say('win','어? 내 과자 어디 갔어?'),900);}
+
+// ---- 신호: 실제(스틱) / 연습(마우스) / 자동 시연
+const SCRIPTS=[[[0,1.6,5.4],[3,1.3,4.6],[5,1.3,4.6],[8,-.2,3.6],[10,-.2,3.6],[11.6,-1.5,2]],
+ [[0,-1.4,4.2],[9,-1,3.1],[12,-1,3.1],[21,-.2,1.9],[24,-.2,1.9],[36,0,.5],[38,0,.5]]];
+// 센서 속도는 옆으로 움직이면 0 에 가깝게 나온다. 그래서 최근 0.5초 동안 옮겨 간 거리로도 빠르기를 구해 더 큰 쪽을 쓴다
+let tracks=[];
+function addMoveSpeed(list,now){
+  const old=tracks.filter(h=>now-h[h.length-1].t<500);tracks=[];
+  for(const t of list){
+    let best=-1,bd=.5;old.forEach((h,i)=>{const p=h[h.length-1],d=Math.hypot(p.x-t.x,p.y-t.y);if(d<bd){bd=d;best=i;}});
+    const h=best<0?[]:old.splice(best,1)[0];h.push({x:t.x,y:t.y,t:now});
+    while(now-h[0].t>550)h.shift();
+    tracks.push(h);
+    const sec=(now-h[0].t)/1000;if(sec>.35)t.v=Math.max(Math.abs(t.v),Math.hypot(t.x-h[0].x,t.y-h[0].y)/sec*100);
+  }
+  return list;}
+new EventSource('/events').onmessage=e=>{S.liveAt=performance.now();S.mode='live';S.demo=null;S.targets=addMoveSpeed(JSON.parse(e.data),S.liveAt);};
+addEventListener('mousemove',e=>{if(e.target.closest('.ctl')){return;}S.mouse={x:(e.clientX-CX)/R*RANGE,y:(CY-e.clientY)/R*RANGE};});
+function inside(p){const y=Math.max(.3,p.y),a=Math.max(-HALF,Math.min(HALF,Math.atan2(p.x,y))),d=Math.min(RANGE,Math.hypot(p.x,y));return{x:Math.sin(a)*d,y:Math.cos(a)*d};}
+function practice(dt){const m=S.me,ox=m.x,oy=m.y;
+  if(S.demo){if(S.phase==='play')S.demo.t+=dt;const k=S.demo.keys,t=S.demo.t;let i=0;while(i<k.length-2&&t>k[i+1][0])i++;
+    const f=Math.min(1,Math.max(0,(t-k[i][0])/(k[i+1][0]-k[i][0])));m.x=k[i][1]+(k[i+1][1]-k[i][1])*f;m.y=k[i][2]+(k[i+1][2]-k[i][2])*f;}
+  else if(S.mouse){const p=inside(S.mouse),dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy);if(d>.02){const s=Math.min(1.5,d*1.2)*dt/d;m.x+=dx*Math.min(1,s);m.y+=dy*Math.min(1,s);}}
+  m.v=dt?Math.hypot(m.x-ox,m.y-oy)/dt*100:0;S.targets=[m];}
+
+function update(dt,now){
+  if(S.mode==='live'&&now-S.liveAt>3000)S.targets=[];
+  if(S.mode!=='live')practice(dt);
+  const near=S.targets.slice().sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y))[0];
+  const fast=Math.max(0,...S.targets.map(t=>Math.abs(t.v)));
+  if(S.phase==='play'){
+    const limit=[26,18,10,6,3][$('sens').value-1];
+    S.alert+=fast>limit?(fast-limit)/70*dt:-.16*dt;S.alert=Math.max(0,Math.min(1,S.alert));
+    if(S.alert>=1)lose(S.targets.slice().sort((a,b)=>Math.abs(b.v)-Math.abs(a.v))[0]);
+    else if(near&&Math.hypot(near.x,near.y)<GOAL)win();
+    if(near&&S.phase==='play'&&now>S.nextBeep){const d=Math.hypot(near.x,near.y);tone(700+(RANGE-d)*110,.07);S.nextBeep=now+120+d/RANGE*1000;}
+  }
+  if(near){S.trail.push({x:near.x,y:near.y,t:now});}
+  S.trail=S.trail.filter(p=>now-p.t<2600);
+  const live=S.mode==='live';$('badge').className='badge'+(live?' live':'');
+  $('badge').textContent=live?(now-S.liveAt>3000?'스틱 신호 끊김':'스틱 연결됨'):'연습 신호 (가짜)';
+  if(near){const w=where(near);$('dist').textContent=w.d.toFixed(1)+'m';$('side').textContent=w.side;}else{$('dist').textContent='--';$('side').textContent='아무도 없음';}
+  $('fill').style.width=S.alert*100+'%';$('fill').style.background=S.alert>.7?'var(--bad)':S.alert>.35?'var(--warn)':'var(--trace)';
+  $('alertText').textContent=S.alert>.7?'들키기 직전':S.alert>.35?'수상한데?':'조용함';
+}
+function draw(now){
+  g.clearRect(0,0,W,H);const hot=S.alert>.7||S.phase==='lost',a0=-Math.PI/2-HALF,a1=-Math.PI/2+HALF;
+  g.fillStyle=hot?'#210b09':'#0a1c17';g.beginPath();g.moveTo(CX,CY);g.arc(CX,CY,R,a0,a1);g.closePath();g.fill();
+  const pulse=(now/1800)%1;g.lineWidth=R*.05;g.strokeStyle=hot?`rgba(255,75,62,${.35*(1-pulse)})`:`rgba(159,245,216,${.3*(1-pulse)})`;g.beginPath();g.arc(CX,CY,Math.max(1,R*pulse),a0,a1);g.stroke();
+  g.lineWidth=1.5;g.strokeStyle=hot?'#8d3028':'#2c6a5c';g.fillStyle='#84ab9f';g.font='600 14px "Apple SD Gothic Neo",sans-serif';g.textAlign='left';
+  for(let m=1;m<=RANGE;m++){g.beginPath();g.arc(CX,CY,R*m/RANGE,a0,a1);g.stroke();g.fillText(m+'m',CX+Math.sin(HALF)*R*m/RANGE+6,CY-Math.cos(HALF)*R*m/RANGE+4);}
+  for(let i=0;i<=4;i++){const a=a0+(a1-a0)*i/4;g.beginPath();g.moveTo(CX,CY);g.lineTo(CX+Math.cos(a)*R,CY+Math.sin(a)*R);g.stroke();}
+  for(const p of S.trail){const[x,y]=px(p.x,p.y),k=1-(now-p.t)/2600;g.fillStyle=hot?`rgba(255,120,100,${k*.3})`:`rgba(159,245,216,${k*.25})`;g.beginPath();g.arc(x,y,4+k*6,0,7);g.fill();}
+  // 스틱 화면과 똑같이: 가장 가까운 것만 큰 흰 점 + 테두리, 나머지는 작은 초록 점
+  const near=S.targets.slice().sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y))[0];
+  for(const t of S.targets){const[x,y]=px(t.x,t.y),big=t===near;g.fillStyle=hot?'#ff4b3e':big?'#e9fff7':'#5fb39c';g.shadowColor=hot?'#ff4b3e':'#9ff5d8';g.shadowBlur=big?26:0;
+    g.beginPath();g.arc(x,y,big?17:8,0,7);g.fill();g.shadowBlur=0;
+    if(big){g.lineWidth=2.5;g.strokeStyle=hot?'#ff4b3e':'#9ff5d8';g.beginPath();g.arc(x,y,25,0,7);g.stroke();}}
+  if(S.phase!=='won'){g.font='44px sans-serif';g.textAlign='center';g.fillText('🍪',CX,CY+18);}
+}
+let last=performance.now();
+function frame(now){const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;update(dt,now);draw(now);requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+
+$('start').onclick=()=>{if(S.mode!=='live'){S.demo=null;S.me={x:.6,y:5.2,v:0};S.mouse=null;}begin();};
+$('demo').onclick=()=>{S.mode='practice';S.demo={t:0,keys:SCRIPTS[S.demoNo++%2]};begin();};
+$('win').onclick=win;
+const hide=()=>document.body.classList.toggle('clean');$('hide').onclick=hide;
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.metaKey||e.ctrlKey)return;const k=e.code;
+  if(k==='KeyH')hide();else if(k==='KeyS')win();else if(k==='Enter'&&e.target.tagName!=='BUTTON')$('start').click();});
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+partdown 2
+assembly "레이더 케이스" {
+  use shell = part("shell.part")
+  use lid = part("lid.part")
+  use stick = part("stick.part")
+  use sensor = part("sensor.part")
+  use plugs = part("plugs.part")
+  // Slide this to open the lid, with the sensor and plugs on it
+  joint lid_open = prismatic(shell.slide, lid.slide, same_way: true, limit: 0..45, at: 0)
+  joint stick_in = fixed(shell.origin, stick.origin, same_way: true)
+  joint sensor_in = fixed(lid.origin, sensor.origin, same_way: true)
+  joint plugs_in = fixed(lid.origin, plugs.origin, same_way: true)
+}

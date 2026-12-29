@@ -1,0 +1,11 @@
+partdown 2
+part "이은 소켓 4개 (크기 모형)" {
+  material "ABS"
+  color "#6a6a6a"
+  bought
+  // rough: four taped plugs, 3.1 thick each, stacked two by two, 31 long
+  sketch plan on xz(-27.8) { outline = rect(6.2, 32, center: [9.2, 31]) }
+  body = extrude(plan, 6.2)
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame slide = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+}

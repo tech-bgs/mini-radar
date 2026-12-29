@@ -1,0 +1,17 @@
+partdown 2
+part "센서 (크기 모형)" {
+  material "ABS"
+  color "#2e6db0"
+  bought
+  let low = 13.5
+  let x = -3.6
+  sketch plan on xz(-27.7) { outline = rect(15, 44, center: [x, low + 22]) }
+  board = extrude(plan, 1.2, down: true)
+  // rough: pin height is a guess from photos
+  sketch pins_plan on xz(-27.8) { outline = rect(8, 4.5, center: [x, low + 40]) }
+  pins = extrude(pins_plan, 6.6)
+  sketch socket_plan on xz(-27.8) { outline = rect(10, 8, center: [x, low + 4]) }
+  socket = extrude(socket_plan, 5)
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame slide = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+}

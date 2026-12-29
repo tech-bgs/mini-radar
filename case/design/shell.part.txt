@@ -1,0 +1,69 @@
+partdown 2
+part "앞 상자" {
+  material "PLA"
+  color "#7d8a8d"
+  made by print(walls: 3, infill: 20)
+
+  param w: length = 29 "가로"
+  param h: length = 62 "세로"
+  param d: length = 28 "상자 깊이"
+  param stick_w: length = 24.6 "스틱 자리 너비"
+  param back_w: length = 25.8 "뒤쪽 안 너비"
+  let top_in = h - 1.6
+  let stick_top = top_in - 0.3
+  let face = 1.7
+
+  sketch plan on xz { outline = rect(w, h, center: [0, h / 2], corner: 5) }
+  body = extrude(plan, d, down: true)
+  // Bevel that prints cleanly on the bed
+  front_bevel = chamfer(edges(body.start, body.sides), 1)
+
+  // Room for the stick, open at the back
+  sketch stick_plan on xz(-1.6) { room = rect(stick_w, h - 3.2, center: [0, h / 2], corner: 2.4) }
+  stick_room = cut(stick_plan, depth: d)
+  // Wider room behind the stick for the sensor and wires
+  sketch back_plan on xz(-16.2) { room = rect(back_w, h - 3.2, center: [0, h / 2], corner: 3) }
+  back_room = cut(back_plan, depth: d)
+
+  // Two feet that hold the stick up and leave room for the plug
+  sketch feet_plan on xz(-1) {
+    foot_l = rect(3.8, 10.8, center: [-10.7, 6.4])
+    foot_r = rect(3.8, 10.8, center: [10.7, 6.4])
+  }
+  feet = extrude(feet_plan, 13, down: true)
+
+  // Screen
+  sketch screen_plan on xz { opening = rect(17, 27.2, center: [0, stick_top - 17.2], corner: 1.2) }
+  screen = cut(screen_plan, depth: 3)
+  // Front button
+  sketch button_plan on xz { opening = rect(17, 7.6, center: [0, stick_top - 37.5], corner: 3.6) }
+  button = cut(button_plan, depth: 3)
+  openings_bevel = chamfer(edges(body.start, screen.walls + button.walls), 0.7)
+
+  // USB plug, from below
+  sketch usb_plan on xy(3) { opening = rect(13.4, 7.6, center: [0, face + 4.2], corner: 2.5) }
+  usb = cut(usb_plan, depth: 4)
+  // Finger hole for the power button, on the left
+  sketch power_plan on yz(-11) { opening = rect(11, 13, center: [face + 6.8, stick_top - 48 + 8.5], corner: 4) }
+  power = cut(power_plan, depth: 4)
+  power_bevel = chamfer(edges(body.left, power.walls), 1.1)
+  // Hollow so the wall never presses the big side button
+  sketch side_plan on yz(12) { hollow = rect(20, 13, center: [14, stick_top - 24]) }
+  side_hollow = cut(side_plan, depth: 0.9, from: -0.9)
+  // Sound slots, on top
+  sketch sound_plan on xy(h + 1) { slots = repeat(rect(1.5, 8, corner: 0.7), at: row(from: [-6.4, face + 6.7], to: [6.4, face + 6.7], count: 5)) }
+  sound = cut(sound_plan, depth: 4)
+
+  // Grooves that the lid clicks into
+  sketch groove_top_plan on xz(-17.2) { groove = rect(12.8, 1.2, center: [0, top_in]) }
+  groove_top = cut(groove_top_plan, depth: 2.25)
+  sketch groove_low_plan on xz(-17.2) { groove = rect(12.8, 1.2, center: [0, 1.6]) }
+  groove_low = cut(groove_low_plan, depth: 2.25)
+  // Fingernail notch to open the lid
+  sketch notch_plan on xz(-26.8) { notch = rect(1.6, 9, center: [w / 2, h / 2]) }
+  notch = cut(notch_plan, depth: 2)
+
+  frame print_bed = place(body.start, at: [0, h / 2])
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame slide = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+}

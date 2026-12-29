@@ -1,0 +1,15 @@
+partdown 2
+part "스틱 (크기 모형)" {
+  material "ABS"
+  color "#5a5f63"
+  bought
+  let low = 12.1
+  sketch plan on xz(-1.7) { outline = rect(24, 48, center: [0, low + 24], corner: 3) }
+  body = extrude(plan, 14, down: true)
+  sketch button_plan on xz(-1.8) { outline = rect(12.1, 2.4, center: [0, low + 10.5], corner: 1.1) }
+  button = extrude(button_plan, 1.1)
+  // rough: the white plug sticks out below by about 2.5
+  sketch plug_plan on xz(-8.4) { outline = rect(10, 3, center: [0, low - 1.2]) }
+  plug = extrude(plug_plan, 5, down: true)
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1])
+}
