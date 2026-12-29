@@ -29,9 +29,9 @@
 |---|---|---|---|
 | 스틱 | M5StickS3. 화면, 스피커, 배터리가 다 들어 있어요 | [쿠팡](https://link.coupang.com/a/jzS8KGEyey) | [알리](https://s.click.aliexpress.com/e/_c3oswMNr) |
 | 레이더 센서 + 4핀 케이블 | HLK-LD2450 센서와, 센서에 꽂는 선. **한 페이지에서 두 번 담아야 해요.** 바로 아래 그림을 보세요 | - | [알리](https://s.click.aliexpress.com/e/_c4boxNTi) |
-| Grove 케이블 | M5Stack **Grove2Dupont** (A096). 한쪽은 하얀 플러그, 한쪽은 **뾰족한 핀 네 개**예요 | 준비 중 | 준비 중 |
+| Grove 케이블 | M5Stack **Grove2Dupont** (A096). 한쪽은 하얀 플러그, 한쪽은 **뾰족한 핀 네 개**예요. [디바이스마트](https://www.devicemart.co.kr/goods/view?no=15775801)에서 팔아요 | - | - |
 
-> 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 알리 링크도 제휴 링크예요. 가격은 똑같아요.
+> 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 알리 링크도 제휴 링크예요. 가격은 똑같아요. 디바이스마트는 제휴가 아닌 일반 링크예요.
 
 ### 센서와 4핀 케이블, 이렇게 담으세요 (알리)
 
@@ -50,7 +50,9 @@
 
 ### Grove 케이블 고르는 법
 
-이름이 비슷한 케이블이 많아요. **양쪽 끝 모양**을 보고 고르세요.
+위 디바이스마트 상품은 고를 옵션이 없어요. 한 봉지에 뾰족한 핀 5개, 구멍 5개가 들어 있고, 그중 **뾰족한 핀이 달린 것 하나**만 쓰면 돼요. 선 색도 아래 연결 그림과 같아요.
+
+다른 곳에서 산다면 이름이 비슷한 케이블이 많으니 **양쪽 끝 모양**을 보고 고르세요.
 
 | 끝 모양 | 써도 되나요 |
 |---|---|
@@ -261,4 +263,4 @@ MIT. 자유롭게 쓰고, 고치고, 나눠도 돼요. 함께 쓰는 라이브�
 
 ## English summary
 
-A palm-sized radar that shows where a moving person is and beeps faster as they get closer. M5StickS3 + HLK-LD2450 (24 GHz), no soldering, 3D-printed case. The stick works on its own; Wi-Fi and the Mac screen are optional. **Do not match wire colors between the two cables** — follow the wiring picture (sensor 5V → Grove red, sensor GND → Grove black, sensor TX → Grove white / G10). The sensor tracks motion, so it can lose people who stand still. Not a security or safety device. MIT licensed. Parts links are affiliate links; the price is the same for you.
+A palm-sized radar that shows where a moving person is and beeps faster as they get closer. M5StickS3 + HLK-LD2450 (24 GHz), no soldering, 3D-printed case. The stick works on its own; Wi-Fi and the Mac screen are optional. **Do not match wire colors between the two cables** — follow the wiring picture (sensor 5V → Grove red, sensor GND → Grove black, sensor TX → Grove white / G10). The sensor tracks motion, so it can lose people who stand still. Not a security or safety device. MIT licensed. Coupang and AliExpress links are affiliate links; the price is the same for you. The DeviceMart link is a plain link.
