@@ -25,11 +25,17 @@
 
 ## 1. 재료
 
-| 무엇 | 사는 곳 | 설명 |
-|---|---|---|
-| 스틱 | [쿠팡](https://link.coupang.com/a/jzS8KGEyey)<br>[알리](https://s.click.aliexpress.com/e/_c3oswMNr) | M5StickS3. 화면, 스피커, 배터리가 다 들어 있어요 |
-| 레이더 센서 + 4핀 케이블 | [알리](https://s.click.aliexpress.com/e/_c4boxNTi) | HLK-LD2450 센서와, 센서에 꽂는 선. **한 페이지에서 두 번 담아야 해요.** 바로 아래 그림을 보세요 |
-| Grove 케이블 | [디바이스마트](https://www.devicemart.co.kr/goods/view?no=15775801) | M5Stack **Grove2Dupont** (A096). 한쪽은 하얀 플러그, 한쪽은 **뾰족한 핀 네 개**예요 |
+**① 스틱** (M5StickS3)<br>
+화면, 스피커, 배터리가 다 들어 있어요.<br>
+👉 [쿠팡에서 보기](https://link.coupang.com/a/jzS8KGEyey) · [알리에서 보기](https://s.click.aliexpress.com/e/_c3oswMNr)
+
+**② 레이더 센서 + 4핀 케이블** (HLK-LD2450)<br>
+센서와, 센서에 꽂는 선이에요. **한 페이지에서 두 번 담아야 해요.** 바로 아래 그림을 보세요.<br>
+👉 [알리에서 보기](https://s.click.aliexpress.com/e/_c4boxNTi)
+
+**③ Grove 케이블** (M5Stack Grove2Dupont, A096)<br>
+한쪽은 하얀 플러그, 한쪽은 **뾰족한 핀 네 개**예요.<br>
+👉 [디바이스마트에서 보기](https://www.devicemart.co.kr/goods/view?no=15775801)
 
 > 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 알리 링크도 제휴 링크예요. 가격은 똑같아요. 디바이스마트는 제휴가 아닌 일반 링크예요.
 
